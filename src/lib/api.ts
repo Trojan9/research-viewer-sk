@@ -9,5 +9,5 @@ export async function fetchStudies(): Promise<Study[]> {
 }
 
 export function getTotalParticipants(studies: Study[]): number {
-  return studies.reduce((sum, study) => sum + (study as any).participants, 0);
+  return studies.reduce((sum, study) => sum + study.participant_count, 0);
 }

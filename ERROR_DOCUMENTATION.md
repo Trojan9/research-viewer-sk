@@ -80,3 +80,40 @@ Renamed the folder from `src/routes/api/study/` to `src/routes/api/studies/` so 
 > **"Something was broken — what actually happened and how did you sort it?"**
 
 The app has two parts: a frontend (what you see in the browser) and a backend (where the data comes from). The frontend was asking for data at a specific address — like going to Room 205 to pick up a report. But the data was actually in Room 204. The room numbers just didn't match. I renamed the backend's "room" so it matched the address the frontend was looking for, and the data started showing up straight away.
+
+---
+
+## Bug 3 — Studies appear but total participants shows "NaN"
+
+### What happened
+
+After fixing Bug 2, the studies loaded on the page — I could see all four cards with their titles and participant counts. But the summary bar at the top said **"NaN total participants"** instead of the actual number (which should be 95).
+
+### What was wrong
+
+In `src/lib/api.ts` (line 12), the `getTotalParticipants` function was accessing `(study as any).participants` — but the actual field on each study object is `participant_count`, not `participants`. The `as any` type cast was hiding the mistake from TypeScript, so there was no compile error to catch it. At runtime, `study.participants` is `undefined` for every study, and when you try to add `undefined` to a number you get `NaN`.
+
+### Where
+
+- **File:** `src/lib/api.ts`, line 12
+- **Branch:** `fix/bug-3-participant-count-nan`
+
+### How I fixed it
+
+Changed the property access from the wrong name to the correct one, and removed the `as any` cast so TypeScript can catch this kind of mistake in the future:
+
+```ts
+// Before (broken)
+return studies.reduce((sum, study) => sum + (study as any).participants, 0);
+
+// After (fixed)
+return studies.reduce((sum, study) => sum + study.participant_count, 0);
+```
+
+The total now correctly shows **95** (24 + 18 + 31 + 22).
+
+### Non-technical explanation
+
+> **"Something was broken — what actually happened and how did you sort it?"**
+
+The app was trying to add up the number of participants across all studies, but it was looking for that number under the wrong label — like opening a spreadsheet and reading from a column called "participants" when the actual column is called "participant_count". Since there was nothing in the column it was looking at, it couldn't do the maths and just showed "NaN" (which stands for "Not a Number"). I pointed it at the right column name and the total showed up correctly.

@@ -1,52 +1,49 @@
 # Error Documentation — Research Viewer (SvelteKit)
 
-This document records every bug encountered while getting the `research-viewer` application running, including the error output, root cause, file/line reference, and the fix applied.
+A record of each bug I ran into while getting the research-viewer app up and running, what caused it, and how I fixed it.
 
 ---
 
-## Bug 1 — Docker build fails: ESM module resolution error
+## Bug 1 — Docker build crashes before the app even starts
 
-### Error encountered
+### What happened
 
-Running `docker-compose up --build` fails at Dockerfile step 6 (`RUN npm run build`):
+I ran `docker-compose up --build` and the build failed immediately at the `npm run build` step. The error said:
 
 ```
 ✘ [ERROR] Failed to resolve "@sveltejs/kit/vite".
   This package is ESM only but it was tried to load by `require`.
 ```
 
-### Root cause
+The container never even got to start — it blew up during the build process.
 
-`package.json` is missing the `"type": "module"` field. Without it, Node.js treats all `.js` files as CommonJS and uses `require()` to load dependencies. SvelteKit and Vite are ESM-only packages, so `require()` cannot resolve them — the build crashes before it even starts.
+### What was wrong
 
-### Location
+I opened `package.json` and noticed it was missing `"type": "module"`. This is a small but important setting. SvelteKit and Vite (the tools this project uses) only work as ES modules. Without that setting, Node.js assumes everything is the older CommonJS format and tries to load packages using `require()`. That doesn't work with ESM-only packages, so the whole build falls over.
 
-- **File:** `package.json` (line 2, after `"name"`)
+### Where
 
-### Fix
+- **File:** `package.json`, line 3
+- **Branch:** `fix/bug-1-esm-module-type`
+- **PR:** [#1](https://github.com/Trojan9/research-viewer-sk/pull/1)
 
-Added `"type": "module"` to `package.json`:
+### How I fixed it
+
+Added one line to `package.json`:
 
 ```jsonc
 {
   "name": "research-viewer",
-  "type": "module",       // ← added this line
+  "type": "module",       // ← added this
+  "version": "0.0.1",
   ...
 }
 ```
 
-### Branch
+That tells Node.js to treat the project as an ES module, which is what SvelteKit expects.
 
-`fix/bug-1-esm-module-type`
+### Non-technical explanation
 
----
+> **"Something was broken — what actually happened and how did you sort it?"**
 
-## Bug 2 — (To be documented after reproducing)
-
-_Placeholder — will be filled in after the next error is encountered._
-
----
-
-## Bug 3 — (To be documented after reproducing)
-
-_Placeholder — will be filled in after the next error is encountered._
+So the app wouldn't even start up. Think of it like this: the project is written in a newer style of JavaScript, but there was a missing setting in the project's config file that told the computer which style to expect. Without that setting, the computer assumed it was the older style, tried to read everything the old way, and got completely confused — like trying to read a French book with a Spanish dictionary. I just added that one missing setting to the config file so the computer knew which "language" to use, and it started building fine after that.
